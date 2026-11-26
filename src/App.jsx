@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState, memo } from 'react'
 import { motion, AnimatePresence, useScroll, useTransform, useMotionValueEvent, useInView, animate } from 'framer-motion'
 import Lenis from 'lenis'
-import { ArrowUpRight, ArrowRight, Download, Mail, Phone, MapPin, Sun, Moon, Monitor, MessageCircle, Globe, ShoppingCart, ShoppingBag, Server, Palette, Gauge, CreditCard, Wrench, Send, Code2, Calendar, Menu, X } from 'lucide-react'
+import { ArrowUpRight,Sparkles,Users, ArrowRight, Download, Mail, Phone, MapPin, Sun, Moon, Monitor, MessageCircle, Globe, ShoppingCart, ShoppingBag, Server, Palette, Gauge, CreditCard, Wrench, Send, Code2, Calendar, Menu, X } from 'lucide-react'
 import { profile, projects, experience, education, stack, steps, services, alsoComfortable } from './data'
 
 const ease = [0.22, 1, 0.36, 1]
 const IDS = ['top', 'about', 'work', 'portfolio', 'experience', 'skills', 'education', 'contact']
 const LINKS = [['Home', 'top'], ['About', 'about'], ['Work', 'work'], ['Portfolio', 'portfolio'], ['Experience', 'experience'], ['Skills', 'skills'], ['Education', 'education'], ['Contact', 'contact']]
 const SVC = [Globe, ShoppingCart, ShoppingBag, Server, Palette, Gauge, CreditCard, Wrench]
+const stackIcons = {
+  'WordPress': Globe,
+  'E-commerce': ShoppingCart,
+  'MERN Stack': Code2,
+  'Performance & SEO': Gauge,
+  'Vibe Coding': Sparkles,
+  'Working Style': Users,
+};
 
 const Reveal = ({ children, delay = 0, y = 28, className }) => (
   <motion.div className={className} initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.8, delay, ease }}>{children}</motion.div>
@@ -79,7 +87,20 @@ function Hero() {
         <Reveal delay={0.16}><div className="type"><Typewriter words={profile.roles} /></div></Reveal>
         <Reveal delay={0.24}><p className="muted lead">WordPress developer, MERN stack developer and vibe coder. I build custom websites, WooCommerce & Shopify stores and full-stack apps — with a strong focus on collaboration, user experience and speed.</p></Reveal>
         <Reveal delay={0.32} className="stats">{profile.stats.map((s) => <div key={s.l}><b><Count to={s.n} suf={s.s} /></b><span>{s.l}</span></div>)}</Reveal>
-        <Reveal delay={0.4} className="core"><span className="mini">Core stack</span>{profile.stack.map((s) => <span key={s} className="core1"><i />{s}</span>)}</Reveal>
+       <Reveal delay={0.4} className="core">
+  <span className="mini">Core stack</span>
+
+  {Object.keys(stackIcons).map((s) => {
+    const Icon = stackIcons[s];
+
+    return (
+      <span key={s} className="core1">
+        <Icon size={14} strokeWidth={1.8} />
+        {s}
+      </span>
+    );
+  })}
+</Reveal>
         <Reveal delay={0.48} className="ctas">
           <a href="#portfolio" className="btn">View My Work <ArrowRight size={15} /></a>
           <a href="#contact" className="btn ghost">Let's Work Together</a>
