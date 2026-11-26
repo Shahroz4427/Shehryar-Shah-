@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, memo } from 'react'
 import { motion, AnimatePresence, useScroll, useTransform, useMotionValueEvent, useInView, animate } from 'framer-motion'
 import Lenis from 'lenis'
-import { ArrowUpRight, ArrowRight, Download, Mail, Phone, MapPin, Sun, Moon, Monitor, MessageCircle, Globe, ShoppingCart, ShoppingBag, Server, Palette, Gauge, CreditCard, Wrench, Send, Code2, Calendar } from 'lucide-react'
+import { ArrowUpRight, ArrowRight, Download, Mail, Phone, MapPin, Sun, Moon, Monitor, MessageCircle, Globe, ShoppingCart, ShoppingBag, Server, Palette, Gauge, CreditCard, Wrench, Send, Code2, Calendar, Menu, X } from 'lucide-react'
 import { profile, projects, experience, education, stack, steps, services, alsoComfortable } from './data'
 
 const ease = [0.22, 1, 0.36, 1]
@@ -54,12 +54,16 @@ const Thumb = memo(function Thumb({ p, big }) {
 })
 
 function Nav({ active, theme, setTheme }) {
+  const [open, setOpen] = useState(false)
   return (
     <motion.header className="nav" initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.9, ease, delay: 0.1 }}>
       <a href="#top" className="logo"><span className="lg"><Code2 size={14} /></span>{profile.name}</a>
       <nav>{LINKS.map(([l, id]) => <a key={l} href={`#${id}`} className={active === id ? 'on' : ''}>{l}</a>)}</nav>
       <div className="navR"><a href="#contact" className="navBtn">Let's Work</a>
-        <div className="tog">{[['light', Sun], ['system', Monitor], ['dark', Moon]].map(([k, I]) => <button key={k} className={theme === k ? 'on' : ''} onClick={() => setTheme(k)} aria-label={k}><I size={12} /></button>)}</div></div>
+        <div className="tog">{[['light', Sun], ['system', Monitor], ['dark', Moon]].map(([k, I]) => <button key={k} className={theme === k ? 'on' : ''} onClick={() => setTheme(k)} aria-label={k}><I size={12} /></button>)}</div>
+        <button className="burger" onClick={() => setOpen((o) => !o)} aria-label="Menu">{open ? <X size={18} /> : <Menu size={18} />}</button></div>
+      {open && <div className="mnav">{LINKS.map(([l, id]) => <a key={l} href={`#${id}`} onClick={() => setOpen(false)} className={active === id ? 'on' : ''}>{l}</a>)}
+        <a href="#contact" className="mcta" onClick={() => setOpen(false)}>Let's Work</a></div>}
     </motion.header>
   )
 }
@@ -90,6 +94,9 @@ function Hero() {
         ))}
         <p className="turn">Turning ideas<br />into real products<br />— {profile.name}.</p>
       </div>
+      <div className="hcRow">{[0, 1, 2].map((k) => (
+        <a key={k} href="#work" className="card0 hcm"><div className="hcmTop"><span><b>{projects[k].t}</b><small>{projects[k].tag}</small></span><ArrowUpRight size={14} /></div><Thumb p={projects[k]} /></a>
+      ))}</div>
     </section>
   )
 }
@@ -98,15 +105,15 @@ function Laptop() {
   const ref = useRef(), [idx, setIdx] = useState(0), n = projects.length, mob = useMedia('(max-width: 860px)')
   const { scrollYProgress: sp } = useScroll({ target: ref, offset: ['start start', 'end end'] })
   // GIF choreography: closed & diagonal (right) -> swings left & levels (title fades, slides right) -> lid opens -> projects flip -> scrolls on, never closes
-  const tilt = useTransform(sp, [0, 0.22, 0.4], [-52, -26, -9])      // negative = camera looks DOWN on the laptop
-  const yaw = useTransform(sp, [0, 0.22], [-30, 0])
-  const lid = useTransform(sp, [0, 0.28, 0.42], [-90, -90, 6])
-  const scale = useTransform(sp, [0, 0.24, 0.4], mob ? [1, 1, 1] : [1.15, 1, 1])
-  const x = useTransform(sp, [0, 0.24], mob ? ['6vw', '0vw'] : ['12vw', '-15vw'])             // right -> left
-  const y = useTransform(sp, [0, 0.22, 0.4], mob ? ['-8vh', '2vh', '-9vh'] : ['-2vh', '10vh', '0vh'])
-  const capO = useTransform(sp, [0.38, 0.46], [0, 1])
-  const headO = useTransform(sp, [0, 0.04, 0.13], [0, 1, 0]), headX = useTransform(sp, [0, 0.13], ['0vw', '9vw'])  // left -> right
-  useMotionValueEvent(sp, 'change', (v) => setIdx(Math.min(n - 1, Math.max(0, Math.floor(((v - 0.46) / 0.46) * n)))))
+  const tilt = useTransform(sp, [0, 0.2, 0.365], [-52, -26, -9])      // negative = camera looks DOWN on the laptop
+  const yaw = useTransform(sp, [0, 0.2], [-30, 0])
+  const lid = useTransform(sp, [0, 0.255, 0.383], [-90, -90, 6])
+  const scale = useTransform(sp, [0, 0.22, 0.365], mob ? [0.86, 1, 1] : [1.15, 1, 1])
+  const x = useTransform(sp, [0, 0.22], mob ? ['0vw', '0vw'] : ['12vw', '-15vw'])             // right -> left
+  const y = useTransform(sp, [0, 0.2, 0.365], mob ? ['16svh', '4svh', '-12svh'] : ['-2vh', '10vh', '0vh'])
+  const capO = useTransform(sp, [0.347, 0.42], [0, 1])
+  const headO = useTransform(sp, [0, 0.037, 0.119], [0, 1, 0]), headX = useTransform(sp, [0, 0.119], mob ? ['0vw', '0vw'] : ['0vw', '9vw'])  // left -> right
+  useMotionValueEvent(sp, 'change', (v) => setIdx(Math.min(n - 1, Math.max(0, Math.floor(((v - 0.42) / 0.58) * n)))))
   const p = projects[idx]
   return (
     <section id="showcase" className="laptopSec" ref={ref}>
@@ -155,10 +162,11 @@ function About() {
 function ProjCard({ p, featured }) {
   return (
     <div className={`pc card0 ${featured ? 'feat' : ''}`}>
-      <div className="pcImg"><Thumb p={p} /></div>
+      <div className="pcImg"><Thumb p={p} /><span className="ovl">{featured ? 'Full-Stack' : p.label}</span></div>
       <div className="pcBody">
         <div className="stackRow"><span className="chip">{featured ? 'Featured · ' : ''}{p.label}</span><span className="chip">{p.cat}</span></div>
-        <h3>{p.t}</h3><p className="muted">{p.d}</p>
+        {featured && <small className="fe">Featured · {p.cat}</small>}
+        <div className="ptr"><h3>{p.t}</h3><span className="chip lbl">{p.label}</span></div><p className="muted">{p.d}</p>
         <div className="tags">{p.stack.map((x) => <span key={x}>{x}</span>)}</div>
         <div className="ctas">{p.url !== '#' && <a href={p.url} target="_blank" rel="noreferrer" className="btn sm">Live / Demo</a>}
           <a href={`#/work/${p.slug}`} className="btn sm ghost">Read Case Study</a><small className="muted">Code on request</small></div>
@@ -178,38 +186,41 @@ function Work() {
   )
 }
 
+function DeckCard({ p, i, sp, last, mob }) {
+  const tr = useTransform(sp, (v) => {
+    const d = i - Math.min(1, Math.max(0, v)) * last
+    if (d < 0) { const q = Math.min(1, -d); return mob ? `translate3d(${-q * 30}px,${q * 150}px,${q * 280}px) rotateX(${q * 14}deg)` : `translate3d(${-q * 700}px,${-q * 30}px,${q * 320}px) rotateY(${-q * 12}deg)` }
+    return mob ? `translate3d(${d * 10}px,${-d * 30}px,${-d * 110}px)` : `translate3d(${d * 80}px,${-d * 34}px,${-d * 190}px)`
+  })
+  const op = useTransform(sp, (v) => { const d = i - Math.min(1, Math.max(0, v)) * last; return d < 0 ? 1 - Math.min(1, -d) : Math.max(0, 1 - d * (mob ? 0.16 : 0.25)) })
+  return <motion.div className="dc" style={{ transform: tr, opacity: op }}><Thumb p={p} big /></motion.div>
+}
+
 function Deck() {
-  const [cat, setCat] = useState('All'), [mode, setMode] = useState('3d'), [t, setT] = useState(0)
+  const [cat, setCat] = useState('All'), [mode, setMode] = useState('3d'), [cur, setCur] = useState(0), mob = useMedia('(max-width: 860px)')
   const list = cat === 'All' ? projects : projects.filter((p) => p.cat === cat)
-  const ref = useRef()
+  const last = Math.max(0, list.length - 1), ref = useRef()
   const { scrollYProgress: sp } = useScroll({ target: ref, offset: ['start start', 'end end'] })
-  useMotionValueEvent(sp, 'change', (v) => setT(Math.min(1, Math.max(0, v)) * Math.max(0, list.length - 1)))
-  useEffect(() => setT(0), [cat])
-  const cur = Math.min(list.length - 1, Math.max(0, Math.round(t))), c = list[cur] || projects[0]
+  useMotionValueEvent(sp, 'change', (v) => setCur(Math.round(Math.min(1, Math.max(0, v)) * last)))
+  const barH = useTransform(sp, (v) => `${Math.min(1, Math.max(0, v)) * 100}%`)
+  const ci = Math.min(cur, last), c = list[ci] || projects[0]
   return (
     <>
       <section id="portfolio" className="wrap sec deckHead">
         <Head eyebrow="My Portfolio" title="Featured Works" sub="Explore my work across different categories, from WordPress sites and online stores to full-stack MERN apps." />
         <Reveal className="ctrl">
           <div className="seg">{[['3d', 'Overview 3D'], ['index', 'Index']].map(([k, l]) => <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{l}</button>)}</div>
-          <div className="seg">{['All', 'WordPress', 'Shopify', 'MERN'].map((k) => <button key={k} className={cat === k ? 'on' : ''} onClick={() => setCat(k)}>{k}</button>)}</div>
+          <div className="seg cats">{['All', 'WordPress', 'Shopify', 'MERN'].map((k) => <button key={k} className={cat === k ? 'on' : ''} onClick={() => setCat(k)}>{k}</button>)}</div>
         </Reveal>
         {mode === 'index' && <div className="workGrid">{list.map((p) => <ProjCard key={p.slug} p={p} />)}</div>}
       </section>
-      <div ref={ref} className="deckSec" style={{ height: mode === '3d' ? `${(list.length + 1) * 70}vh` : 0, overflow: mode === '3d' ? 'visible' : 'hidden' }}>
+      <div ref={ref} className="deckSec" style={{ height: mode === '3d' ? `${last * (mob ? 38 : 55) + 100}vh` : 0, overflow: mode === '3d' ? 'visible' : 'hidden' }}>
         <div className="deckSticky">
           <a href="#experience" className="skip">Skip projects <ArrowRight size={13} /></a>
-          <div className="deckRig">
-            {list.map((p, i) => {
-              const d = i - t; let tr, op
-              if (d < 0) { const q = Math.min(1, -d); tr = `translate3d(${-q * 700}px,${-q * 30}px,${q * 320}px) rotateY(${-q * 12}deg)`; op = 1 - q }
-              else { tr = `translate3d(${d * 80}px,${-d * 34}px,${-d * 190}px)`; op = Math.max(0, 1 - d * 0.25) }
-              return <div key={p.slug} className="dc" style={{ transform: tr, opacity: op }}><Thumb p={p} big /></div>
-            })}
-          </div>
-          <div className="dcap"><small className="count">{String(cur + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}</small>
+          <div className="deckRig">{list.map((p, i) => <DeckCard key={p.slug} p={p} i={i} sp={sp} last={last} mob={mob} />)}</div>
+          <div className="dcap"><small className="count">{String(ci + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}</small>
             <h3>{c.t}</h3><small className="tagsU">{c.tag}</small><a href={`#/work/${c.slug}`} className="link">View project <ArrowUpRight size={14} /></a></div>
-          <div className="vbar"><i style={{ height: `${list.length > 1 ? (t / (list.length - 1)) * 100 : 100}%` }} /></div>
+          <div className="vbar"><motion.i style={{ height: barH }} /></div>
         </div>
       </div>
     </>
@@ -328,6 +339,7 @@ function CaseStudy({ slug }) {
 }
 
 export default function App() {
+  const { scrollYProgress: pg } = useScroll()
   const [theme, setTheme] = useState('dark'), [hash, setHash] = useState(window.location.hash), active = useSpy()
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: dark)')
@@ -347,7 +359,7 @@ export default function App() {
   }, [])
   return (<>
     <div className="spots"><i /><i /></div>
-    <Nav active={active} theme={theme} setTheme={setTheme} />
+    <Nav active={active} theme={theme} setTheme={setTheme} /><motion.div className="prog" style={{ scaleX: pg }} />
     {route ? (route[1] ? <CaseStudy slug={route[1]} /> : <WorkIndex />) : <><Hero /><Laptop /><About /><Work /><Deck /><Experience /><Skills /><Process /><Education /><Build /><Contact /></>}
     <footer className="wrap foot">
       <div className="footTop"><a href="#top" className="logo"><span className="lg"><Code2 size={14} /></span>{profile.name}</a>
