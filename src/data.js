@@ -45,8 +45,6 @@ export const stack = {
   'Vibe Coding': ['AI-assisted development', 'Rapid prototyping', 'Prompt-driven building'],
   'Working Style': ['Teamwork and collaboration', 'Bug fixing', 'Maintenance'],
 }
-
-
 export const steps = [
   ['Understand', 'Goals, users and the real problem.'], ['Design', 'User flows, UX and responsive UI.'],
   ['Build', 'WordPress, Shopify or a custom MERN build.'], ['Integrate', 'Payments, plugins, APIs and auth.'],

@@ -248,3 +248,54 @@ html,body{position:relative}
   .lcap{top:60svh}      /* caption was touching the bottom of the laptop */
   .lhead{top:11svh}
 }
+
+/* ===== black hole hero ===== */
+.bhWrap{position:absolute;inset:0;animation:bhIn 1.6s ease both}@keyframes bhIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.bhFallback{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,#000 0 27%,#ffd9a0 29%,#ff7a1f 35%,rgba(255,90,20,.28) 50%,transparent 70%);animation:bhSpin 18s linear infinite}
+@keyframes bhSpin{to{transform:rotate(360deg)}}
+.turn{z-index:2}
+@media(max-width:860px){
+  .heroR{display:block;height:min(92vw,400px);margin:0 -6px}
+  .hcRow{display:none}
+  .turn{font-size:.95rem;right:4px;bottom:0}
+}
+
+/* ===== mobile: black hole sits BEHIND the hero heading ===== */
+@media(max-width:860px){
+  .hero{position:relative;overflow:hidden}
+  .heroR{position:absolute;display:block;z-index:0;pointer-events:none;top:36px;left:50%;translate:-50% 0;width:118vw;height:118vw;max-width:560px;max-height:560px;margin:0;opacity:.6}
+  .heroL{position:relative;z-index:1}
+  .heroL h1,.heroL .type,.heroL .lead{text-shadow:0 2px 20px rgba(0,0,0,.75)}
+  .turn{display:none}
+  [data-theme=light] .heroR{opacity:.28}
+  [data-theme=light] .heroL h1,[data-theme=light] .heroL .type,[data-theme=light] .heroL .lead{text-shadow:none}
+}
+
+/* ===== 3D hover tilt on cards (desktop / mouse only) ===== */
+@media(hover:hover) and (pointer:fine){
+  .pc,.skillGrid .card0,.tli .card0,.eduGrid .card0,.svc1,.step,
+  .pc:hover,.skillGrid .card0:hover,.tli .card0:hover,.eduGrid .card0:hover,.svc1:hover,.step:hover{
+    transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+    transition:transform .25s ease-out,border-color .3s,box-shadow .3s;transform-style:preserve-3d;will-change:transform;position:relative}
+  .pc:hover,.skillGrid .card0:hover,.tli .card0:hover,.eduGrid .card0:hover,.svc1:hover,.step:hover{
+    transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-6px) scale(1.01);
+    border-color:rgba(128,128,128,.45);box-shadow:0 34px 60px -28px rgba(0,0,0,.85)}
+  .pc::after,.skillGrid .card0::after,.tli .card0::after,.eduGrid .card0::after,.svc1::after,.step::after{
+    content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+    background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.11),transparent 62%)}
+  .pc:hover::after,.skillGrid .card0:hover::after,.tli .card0:hover::after,.eduGrid .card0:hover::after,.svc1:hover::after,.step:hover::after{opacity:1}
+  .step .circ,.skillGrid .card0 h4,.tli .card0 h3,.eduGrid .card0 h3{transform:translateZ(22px)}
+}
+@media(prefers-reduced-motion:reduce){.pc,.skillGrid .card0,.tli .card0,.eduGrid .card0,.svc1,.step{transform:none!important}}
+
+/* core stack tech icons */
+.core1 svg{flex:none;color:var(--fg)}
+
+/* black hole: press & hold hint */
+.bhHint{position:absolute;left:0;bottom:2px;padding:6px 12px;border-radius:999px;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);border:1px solid var(--bd);background:var(--tag);pointer-events:none;transition:opacity .5s;animation:bhHint 2.4s ease-in-out infinite}
+.bhHint.used{opacity:0;animation:none}
+@keyframes bhHint{50%{opacity:.45}}
+@media(max-width:860px){
+  .bhHint{display:none}
+  .heroL h1,.heroL .type,.heroL .lead{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* long-press shouldn't open text selection */
+}

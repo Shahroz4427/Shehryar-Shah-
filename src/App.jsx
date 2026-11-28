@@ -1,21 +1,17 @@
-import { useEffect, useRef, useState, memo } from 'react'
+import { useEffect, useRef, useState, memo, lazy, Suspense } from 'react'
 import { motion, AnimatePresence, useScroll, useTransform, useMotionValueEvent, useInView, animate } from 'framer-motion'
 import Lenis from 'lenis'
-import { ArrowUpRight,Sparkles,Users, ArrowRight, Download, Mail, Phone, MapPin, Sun, Moon, Monitor, MessageCircle, Globe, ShoppingCart, ShoppingBag, Server, Palette, Gauge, CreditCard, Wrench, Send, Code2, Calendar, Menu, X } from 'lucide-react'
+import { SiWordpress, SiWoocommerce, SiShopify, SiReact, SiNodedotjs, SiMongodb, SiExpress } from 'react-icons/si'
+import { ArrowUpRight, ArrowRight, Download, Mail, Phone, MapPin, Sun, Moon, Monitor, MessageCircle, Globe, ShoppingCart, ShoppingBag, Server, Palette, Gauge, CreditCard, Wrench, Send, Code2, Calendar, Menu, X } from 'lucide-react'
 import { profile, projects, experience, education, stack, steps, services, alsoComfortable } from './data'
 
+const BlackHole = lazy(() => import('./BlackHole'))   // three.js is loaded only when needed
+const WEBGL = (() => { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))) } catch { return false } })()
+const TECH_ICONS = { WordPress: SiWordpress, WooCommerce: SiWoocommerce, Shopify: SiShopify, React: SiReact, 'Node.js': SiNodedotjs, MongoDB: SiMongodb, Express: SiExpress }
 const ease = [0.22, 1, 0.36, 1]
 const IDS = ['top', 'about', 'work', 'portfolio', 'experience', 'skills', 'education', 'contact']
 const LINKS = [['Home', 'top'], ['About', 'about'], ['Work', 'work'], ['Portfolio', 'portfolio'], ['Experience', 'experience'], ['Skills', 'skills'], ['Education', 'education'], ['Contact', 'contact']]
 const SVC = [Globe, ShoppingCart, ShoppingBag, Server, Palette, Gauge, CreditCard, Wrench]
-const stackIcons = {
-  'WordPress': Globe,
-  'E-commerce': ShoppingCart,
-  'MERN Stack': Code2,
-  'Performance & SEO': Gauge,
-  'Vibe Coding': Sparkles,
-  'Working Style': Users,
-};
 
 const Reveal = ({ children, delay = 0, y = 28, className }) => (
   <motion.div className={className} initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.8, delay, ease }}>{children}</motion.div>
@@ -87,20 +83,7 @@ function Hero() {
         <Reveal delay={0.16}><div className="type"><Typewriter words={profile.roles} /></div></Reveal>
         <Reveal delay={0.24}><p className="muted lead">WordPress developer, MERN stack developer and vibe coder. I build custom websites, WooCommerce & Shopify stores and full-stack apps — with a strong focus on collaboration, user experience and speed.</p></Reveal>
         <Reveal delay={0.32} className="stats">{profile.stats.map((s) => <div key={s.l}><b><Count to={s.n} suf={s.s} /></b><span>{s.l}</span></div>)}</Reveal>
-       <Reveal delay={0.4} className="core">
-  <span className="mini">Core stack</span>
-
-  {Object.keys(stackIcons).map((s) => {
-    const Icon = stackIcons[s];
-
-    return (
-      <span key={s} className="core1">
-        <Icon size={14} strokeWidth={1.8} />
-        {s}
-      </span>
-    );
-  })}
-</Reveal>
+        <Reveal delay={0.4} className="core"><span className="mini">Core stack</span>{profile.stack.map((s) => { const I = TECH_ICONS[s]; return <span key={s} className="core1">{I ? <I size={14} /> : <i />}{s}</span> })}</Reveal>
         <Reveal delay={0.48} className="ctas">
           <a href="#portfolio" className="btn">View My Work <ArrowRight size={15} /></a>
           <a href="#contact" className="btn ghost">Let's Work Together</a>
@@ -108,16 +91,9 @@ function Hero() {
         </Reveal>
       </div>
       <div className="heroR">
-        {[0, 1, 2].map((k) => (
-          <motion.a key={k} href="#work" className={`hc ${pos[k]}`} initial={{ opacity: 0, y: 50, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 1, ease, delay: 0.4 + k * 0.15 }}>
-            <motion.div {...fl(k)}><div className="hcTop"><b>{projects[k].t}</b><small>{projects[k].tag}</small></div><Thumb p={projects[k]} /></motion.div>
-          </motion.a>
-        ))}
+        {WEBGL ? <Suspense fallback={<div className="bhFallback" />}><BlackHole /></Suspense> : <div className="bhFallback" />}
         <p className="turn">Turning ideas<br />into real products<br />— {profile.name}.</p>
       </div>
-      <div className="hcRow">{[0, 1, 2].map((k) => (
-        <a key={k} href="#work" className="card0 hcm"><div className="hcmTop"><span><b>{projects[k].t}</b><small>{projects[k].tag}</small></span><ArrowUpRight size={14} /></div><Thumb p={projects[k]} /></a>
-      ))}</div>
     </section>
   )
 }
@@ -133,7 +109,7 @@ function Laptop() {
   const x = useTransform(sp, [0, 0.22], mob ? ['0vw', '0vw'] : ['12vw', '-15vw'])             // right -> left
   const y = useTransform(sp, [0, 0.2, 0.365], mob ? ['16svh', '4svh', '-12svh'] : ['-2vh', '10vh', '0vh'])
   const capO = useTransform(sp, [0.347, 0.42], [0, 1])
-  const headO = useTransform(sp, [0, 0.037, 0.119], [0, 1, 0]), headX = useTransform(sp, [0, 0.119], mob ? ['0vw', '0vw'] : ['0vw', '9vw'])  // left -> right
+  const headO = useTransform(sp, [0, 0.037, 0.119], mob ? [1, 1, 0] : [0, 1, 0]), headX = useTransform(sp, [0, 0.119], mob ? ['0vw', '0vw'] : ['0vw', '9vw'])  // left -> right
   useMotionValueEvent(sp, 'change', (v) => setIdx(Math.min(n - 1, Math.max(0, Math.floor(((v - 0.42) / 0.58) * n)))))
   const p = projects[idx]
   return (
@@ -373,6 +349,19 @@ export default function App() {
     if (route) window.scrollTo(0, 0)
     else if (hash.length > 1) setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 80)
   }, [hash])
+  useEffect(() => {   // 3D hover tilt for cards (mouse only; touch devices are skipped)
+    const SEL = '.pc,.skillGrid .card0,.tli .card0,.eduGrid .card0,.svc1,.step'
+    const move = (e) => {
+      if (e.pointerType === 'touch') return
+      const el = e.target.closest?.(SEL); if (!el) return
+      const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
+      el.style.setProperty('--ry', `${(x - 0.5) * 12}deg`); el.style.setProperty('--rx', `${-(y - 0.5) * 12}deg`)
+      el.style.setProperty('--mx', `${x * 100}%`); el.style.setProperty('--my', `${y * 100}%`)
+    }
+    const out = (e) => { const el = e.target.closest?.(SEL); if (el && !el.contains(e.relatedTarget)) { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg') } }
+    window.addEventListener('pointermove', move, { passive: true }); document.addEventListener('pointerout', out)
+    return () => { window.removeEventListener('pointermove', move); document.removeEventListener('pointerout', out) }
+  }, [])
   useEffect(() => {
     const lenis = new Lenis({ lerp: 0.09 }); let id
     const raf = (t) => { lenis.raf(t); id = requestAnimationFrame(raf) }; id = requestAnimationFrame(raf)
