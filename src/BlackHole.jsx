@@ -139,6 +139,10 @@ export default function BlackHole() {
     const mq = window.matchMedia('(max-width: 860px)'), f = () => setMobile(mq.matches); mq.addEventListener('change', f)
     return () => { io.disconnect(); mq.removeEventListener('change', f) }
   }, [])
+  useEffect(() => {            // make the canvas re-measure once the page has settled (fixes the off-centre first paint on phones)
+    const t1 = setTimeout(() => window.dispatchEvent(new Event('resize')), 120), t2 = setTimeout(() => window.dispatchEvent(new Event('resize')), 1400)
+    return () => { clearTimeout(t1); clearTimeout(t2) }
+  }, [])
   useEffect(() => {            // long-press anywhere over the black hole (window listeners, so text on top never blocks it)
     let timer, sx = 0, sy = 0
     const inside = (e) => { const r = wrap.current?.getBoundingClientRect(); return !!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom }
