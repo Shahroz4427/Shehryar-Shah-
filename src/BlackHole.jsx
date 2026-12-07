@@ -16,7 +16,8 @@ varying vec2 vUv;
 uniform float uTime;
 uniform float uIncl;
 uniform float uPull;
-uniform float uBurst;
+uniform float uGamma;   // 0..1 gamma-burst progress, -1 = none
+uniform float uCharge;  // 0..1 build-up while holding
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){
@@ -29,7 +30,7 @@ float gridLine(float x, float w){ float d = abs(fract(x + 0.5) - 0.5); return 1.
 
 void main(){
   vec2 w = (vUv - 0.5) * 12.0;                         // world units (plane is 12 x 12)
-  float Rs = 1.0 + 0.08 * uPull;                       // shadow radius
+  float Rs = 1.0;                                      // shadow radius
   float r = length(w);
   float pa = atan(w.y, w.x);
   float s = sin(pa);
@@ -48,7 +49,7 @@ void main(){
   // outside: photon ring + lensed halo arching over the top and under the bottom
   float topW = smoothstep(-0.35, 1.0, s);
   float botW = 1.0 - smoothstep(-1.0, 0.2, s);
-  float ring = gauss(r, Rs * 1.035, 0.022);
+  float ring = gauss(r, Rs * 1.035, 0.022) * (1.0 + 2.2 * uCharge * (0.65 + 0.35 * sin(uTime * (10.0 + 40.0 * uCharge))));
   float dop = 1.0 - 0.25 * cos(pa);
   float streak = 0.65 + 0.35 * fbm(vec2(cos(pa + uTime * 0.15), sin(pa + uTime * 0.15)) * 3.0 + r * 7.0);
   float halo = gauss(r, Rs * 1.30, 0.20 * Rs) * (0.35 + 1.15 * topW + 0.45 * botW) * dop;
@@ -56,11 +57,6 @@ void main(){
   vec3 outer = whiteC * ring * 2.2 + mix(cyanC, whiteC, topW) * (halo * streak * 1.25 + arch);
   outer += cyanC * gridLine(log(max(r, 0.001)) * 4.0, 0.03) * exp(-(r - Rs) * 0.6) * 0.07;   // faint lensed grid
   outer += vec3(0.35, 0.6, 1.0) * exp(-(r - Rs) * 1.6) * 0.10;
-  if(uBurst >= 0.0){                                   // shockwave after a long-press
-    float rr = Rs * 1.1 + uBurst * 3.2;
-    outer += mix(cyanC, whiteC, 0.5) * gauss(r, rr, 0.10 + uBurst * 0.18) * (1.0 - uBurst) * 2.0;
-    outer += whiteC * exp(-r * 1.2) * (1.0 - uBurst) * 0.35;
-  }
 
   // near side of the disk sweeping across the front / bottom (inclined ellipse)
   float e = length(vec2(w.x, w.y / uIncl));
@@ -69,8 +65,20 @@ void main(){
 
   float outside = smoothstep(Rs - 0.012, Rs, r);       // 0 inside the void
   vec3 col = mix(inner, outer, outside) + sweepCol;
+  if(uGamma >= 0.0){                                   // gamma-ray burst: twin relativistic jets out of the poles
+    float ay = abs(w.y);
+    float prog = 1.0 - (1.0 - uGamma) * (1.0 - uGamma) * (1.0 - uGamma);
+    float L = prog * 8.0;                              // jet front races outward
+    float env = 1.0 - smoothstep(0.25, 1.0, uGamma);
+    float along = smoothstep(Rs * 0.9, Rs * 1.25, ay) * (1.0 - smoothstep(L - 1.2, L, ay));
+    float bw = 0.05 + 0.045 * ay;                      // beam widens slowly with distance
+    float core = exp(-(w.x * w.x) / (bw * bw));
+    float glow = exp(-(w.x * w.x) / (bw * bw * 14.0));
+    vec3 jc = mix(vec3(0.62, 0.52, 1.0), vec3(0.96, 0.98, 1.0), core);
+    col += jc * (core * 2.6 + glow * 0.9) * along * exp(-ay * 0.18) * env;
+    col += whiteC * pow(1.0 - uGamma, 3.0) * exp(-r * 0.45) * 0.9;     // flash
+  }
   col *= 1.0 - smoothstep(4.8, 6.0, r);                // fade out well before the plane edge (never a visible square)
-  col *= 1.0 + 0.9 * uPull;
   col = 1.0 - exp(-col * 1.3);
   float lum = max(col.r, max(col.g, col.b));
   float alpha = clamp(max(lum, 1.0 - outside), 0.0, 1.0);
@@ -80,7 +88,7 @@ void main(){
 
 /* ---------- 2) particle accretion disk: inner orbits faster, white / silver-blue / pale-cyan ---------- */
 const ptsVert = `
-uniform float uPhase; uniform float uPx; uniform float uScale; uniform float uPull;
+uniform float uPhase; uniform float uPx; uniform float uScale;
 attribute float aR; attribute float aTh; attribute float aY; attribute float aRand;
 varying float vR; varying float vRand;
 void main(){
@@ -90,13 +98,13 @@ void main(){
   vec3 pos = vec3(r * cos(ang), aY, r * sin(ang));
   vR = aR; vRand = aRand;
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-  gl_PointSize = (0.9 + 2.1 * aRand) * uPx * (22.0 / -mv.z) * (1.0 + 0.5 * uPull);
+  gl_PointSize = (0.9 + 2.1 * aRand) * uPx * (22.0 / -mv.z);
   gl_Position = projectionMatrix * mv;
 }`
 const ptsFrag = `
 precision highp float;
 varying float vR; varying float vRand;
-uniform float uPull; uniform float uOpacity;
+uniform float uOpacity;
 void main(){
   vec2 c = gl_PointCoord - 0.5; float d = length(c);
   if(d > 0.5) discard;
@@ -106,7 +114,7 @@ void main(){
   vec3 col = mix(white, silver, smoothstep(0.0, 0.65, t));
   col = mix(col, cyan, step(0.74, vRand) * 0.85);
   float fade = 1.0 - smoothstep(0.65, 1.0, t);
-  gl_FragColor = vec4(col * (1.0 + 1.0 * uPull), a * fade * uOpacity * (0.40 + 0.60 * vRand));
+  gl_FragColor = vec4(col, a * fade * uOpacity * (0.40 + 0.60 * vRand));
 }`
 
 /* ---------- 3) glowing orbital trails / streaks ---------- */
@@ -126,10 +134,10 @@ void main(){
 const lineFrag = `
 precision highp float;
 varying float vA; varying float vT;
-uniform float uPull; uniform float uOpacity;
+uniform float uOpacity;
 void main(){
   vec3 col = mix(vec3(0.95, 0.98, 1.0), vec3(0.50, 0.85, 1.0), vT);
-  gl_FragColor = vec4(col * (1.0 + uPull), vA * 0.85 * (1.0 - smoothstep(0.7, 1.0, vT)) * uOpacity);
+  gl_FragColor = vec4(col, vA * 0.85 * (1.0 - smoothstep(0.7, 1.0, vT)) * uOpacity);
 }`
 
 function sampleR() {
@@ -160,7 +168,7 @@ function Stars({ count }) {
 function Hole({ mobile, press }) {
   const roll = useRef(), yaw = useRef(), tilt = useRef(), hole = useRef()
   const { camera } = useThree()
-  const U = useMemo(() => ({ uTime: { value: 0 }, uIncl: { value: 0.33 }, uPull: { value: 0 }, uPhase: { value: 0 }, uBurst: { value: -1 }, uPx: { value: 1 }, uScale: { value: 1 }, uOpacity: { value: 1 } }), [])
+  const U = useMemo(() => ({ uTime: { value: 0 }, uIncl: { value: 0.33 }, uPhase: { value: 0 }, uGamma: { value: -1 }, uCharge: { value: 0 }, uPx: { value: 1 }, uScale: { value: 1 }, uOpacity: { value: 1 } }), [])
 
   const pts = useMemo(() => {
     const n = mobile ? 7000 : 18000
@@ -188,21 +196,27 @@ function Hole({ mobile, press }) {
 
   useFrame((s, dt) => {
     const t = s.clock.elapsedTime, P = press.current
-    // gravity pull / shockwave from long-press
-    P.pull = MathUtils.damp(P.pull, P.down ? 1 : 0, P.down ? 3.5 : 5, dt)
-    P.phase += dt * (0.9 + 3.5 * P.pull)
-    if (P.burst >= 0) { P.burst += dt * 0.85; if (P.burst > 1) P.burst = -1 }
-    P.scale = MathUtils.damp(P.scale, P.down ? 0.6 : 1, P.down ? 3 : 4, dt)
+    // long-press: charge-up, then a gamma-ray burst (the only press effect)
+    P.phase += dt * 0.9
+    P.scale = MathUtils.damp(P.scale, 1, 4, dt)
+    if (P.down) {
+      P.held += dt
+      if (!P.whined && P.held > 1.56) { P.whined = true; sfx.gamma() }          // sound leads the flash by ~0.24s
+      if (!P.fired && P.held > 1.8) { P.fired = true; P.gamma = 0; P.shake = 1; P.scale = 1.5; navigator.vibrate?.([30, 40, 70]); P.onGamma?.() }
+    } else P.held = 0
+    P.charge = MathUtils.damp(P.charge, P.down && !P.fired ? MathUtils.clamp((P.held - 0.3) / 1.3, 0, 1) : 0, 6, dt)
+    if (P.gamma >= 0) { P.gamma += dt / 1.6; if (P.gamma > 1) P.gamma = -1 }
+    P.shake = Math.max(0, P.shake - dt * 1.4)
     // mouse parallax: camera drifts, disk swings and tilts
     camera.position.x = MathUtils.damp(camera.position.x, mouse.x * 0.9, 3, dt)
     camera.position.y = MathUtils.damp(camera.position.y, mouse.y * 0.6, 3, dt)
+    camera.position.z = MathUtils.damp(camera.position.z, mobile ? 18 : 16.5, 4, dt)
     camera.lookAt(0, 0, 0)
     yaw.current.rotation.y = MathUtils.damp(yaw.current.rotation.y, mouse.x * 0.28 + Math.sin(t * 0.3) * 0.04, 2.5, dt)
     tilt.current.rotation.x = MathUtils.damp(tilt.current.rotation.x, 0.34 + mouse.y * 0.14, 2.5, dt)
-    roll.current.rotation.z = MathUtils.damp(roll.current.rotation.z, mouse.x * -0.06, 2.5, dt)
-    const j = P.pull * 0.02; roll.current.position.set((Math.random() - 0.5) * j, (Math.random() - 0.5) * j, 0)   // rumble
-    hole.current.scale.setScalar(1 + 0.08 * P.pull)
-    U.uTime.value = t; U.uPhase.value = P.phase; U.uPull.value = P.pull; U.uBurst.value = P.burst; U.uScale.value = P.scale
+    roll.current.rotation.z = MathUtils.damp(roll.current.rotation.z, 0.2 + mouse.x * -0.06, 2.5, dt)
+    const j = P.shake * 0.1; roll.current.position.set((Math.random() - 0.5) * j, (Math.random() - 0.5) * j, 0)   // rumble
+    U.uTime.value = t; U.uPhase.value = P.phase; U.uScale.value = P.scale; U.uGamma.value = P.gamma; U.uCharge.value = P.charge
     U.uIncl.value = Math.max(0.12, Math.sin(tilt.current.rotation.x))
     U.uOpacity.value = MathUtils.clamp(1 - (P.scale - 1) * 1.6, 0.25, 1)
     U.uPx.value = s.gl.getPixelRatio()
@@ -247,8 +261,8 @@ function Hole({ mobile, press }) {
 }
 
 export default function BlackHole() {
-  const wrap = useRef(), [vis, setVis] = useState(true), [used, setUsed] = useState(false)
-  const press = useRef({ down: false, pull: 0, phase: 0, burst: -1, scale: 1 })
+  const wrap = useRef(), [vis, setVis] = useState(true), [used, setUsed] = useState(false), [gammaSeen, setGammaSeen] = useState(false)
+  const press = useRef({ down: false, phase: 0, scale: 1, held: 0, fired: false, whined: false, gamma: -1, charge: 0, shake: 0 })
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 860px)').matches)
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => setVis(e.isIntersecting), { threshold: 0 }); io.observe(wrap.current)
@@ -266,20 +280,21 @@ export default function BlackHole() {
       if (e.target.closest?.('a,button,input,textarea,select') || !inside(e)) return
       sfx.unlock()
       sx = e.clientX; sy = e.clientY; clearTimeout(timer)
-      timer = setTimeout(() => { press.current.down = true; setUsed(true); navigator.vibrate?.(15); sfx.engage(); sfx.holdStart() }, 260)
+      timer = setTimeout(() => { const P = press.current; P.down = true; P.held = 0; P.fired = false; P.whined = false; P.onGamma = () => setGammaSeen(true); setUsed(true) }, 260)
     }
-    const end = () => { clearTimeout(timer); const P = press.current; if (P.down) { P.down = false; P.burst = 0; P.scale = 1.3; navigator.vibrate?.(25); sfx.holdStop(); sfx.burst() } }
+    const end = () => { clearTimeout(timer); const P = press.current; if (P.down) { P.down = false; if (P.whined && !P.fired) { P.fired = true; P.gamma = 0; P.shake = 1; P.scale = 1.5; P.onGamma?.() } } }   // sound already started -> show the flash too
     const move = (e) => { if (!press.current.down && Math.hypot(e.clientX - sx, e.clientY - sy) > 14) clearTimeout(timer) }
     window.addEventListener('pointerdown', start); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end); window.addEventListener('pointermove', move, { passive: true })
-    return () => { clearTimeout(timer); sfx.holdStop(true); window.removeEventListener('pointerdown', start); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); window.removeEventListener('pointermove', move) }
+    return () => { clearTimeout(timer); window.removeEventListener('pointerdown', start); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); window.removeEventListener('pointermove', move) }
   }, [])
+  const label = !used ? 'Press & hold' : !gammaSeen ? 'Hold longer for a gamma burst' : ''
   return (
     <div ref={wrap} className="bhWrap">
       <Canvas dpr={[1, mobile ? 1.5 : 2]} camera={{ position: [0, 0, 18], fov: 35 }} frameloop={vis ? 'always' : 'never'}
         gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
         <Hole mobile={mobile} press={press} />
       </Canvas>
-      <span className={`bhHint ${used ? 'used' : ''}`}>Press &amp; hold</span>
+      <span className={`bhHint ${label ? '' : 'used'}`}>{label}</span>
     </div>
   )
 }
