@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, memo, lazy, Suspense } from 'react'
 import { motion, AnimatePresence, useScroll, useTransform, useMotionValueEvent, useInView, animate } from 'framer-motion'
 import Lenis from 'lenis'
 import { SiWordpress, SiWoocommerce, SiShopify, SiReact, SiNodedotjs, SiMongodb, SiExpress } from 'react-icons/si'
-import { ArrowUpRight, ArrowRight, Download, Mail, Phone, MapPin, Sun, Moon, Monitor, MessageCircle, Globe, ShoppingCart, ShoppingBag, Server, Palette, Gauge, CreditCard, Wrench, Send, Code2, Calendar, Menu, X } from 'lucide-react'
+import { ArrowUpRight, ArrowRight, Download, Mail, Phone, MapPin, Sun, Moon, Monitor, MessageCircle, Globe, ShoppingCart, ShoppingBag, Server, Palette, Gauge, CreditCard, Wrench, Send, Code2, Calendar, Menu, X, Volume2, VolumeX } from 'lucide-react'
+import { isSoundOn, setSoundOn, unlock } from './sound'
 import { profile, projects, experience, education, stack, steps, services, alsoComfortable } from './data'
 
 const BlackHole = lazy(() => import('./BlackHole'))   // three.js is loaded only when needed
@@ -72,6 +73,14 @@ function Nav({ active, theme, setTheme }) {
   )
 }
 
+function SoundToggle() {
+  const [on, setOn] = useState(isSoundOn())
+  return (
+    <button className="bhSound" aria-label={on ? 'Mute black hole sound' : 'Unmute black hole sound'} aria-pressed={on} title={on ? 'Sound on' : 'Sound off'}
+      onClick={() => { const v = !on; setOn(v); setSoundOn(v); if (v) unlock() }}>{on ? <Volume2 size={15} /> : <VolumeX size={15} />}</button>
+  )
+}
+
 function Hero() {
   const fl = (d) => ({ animate: { y: [0, -10, 0] }, transition: { duration: 6 + d, repeat: Infinity, ease: 'easeInOut' } })
   const pos = ['hc0', 'hc1', 'hc2']
@@ -94,6 +103,7 @@ function Hero() {
         {WEBGL ? <Suspense fallback={<div className="bhFallback" />}><BlackHole /></Suspense> : <div className="bhFallback" />}
         <p className="turn">Turning ideas<br />into real products<br />— {profile.name}.</p>
       </div>
+      <SoundToggle />
     </section>
   )
 }
