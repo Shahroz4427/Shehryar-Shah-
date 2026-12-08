@@ -82,10 +82,8 @@ function SoundToggle() {
 }
 
 function Hero() {
-  const fl = (d) => ({ animate: { y: [0, -10, 0] }, transition: { duration: 6 + d, repeat: Infinity, ease: 'easeInOut' } })
-  const pos = ['hc0', 'hc1', 'hc2']
   return (
-    <section id="top" className="hero wrap">
+    <section id="top" className="hero wrap" style={{ overflow: 'visible' }}>
       <div className="heroL">
         <Reveal><span className="eyebrow"><i />WordPress <b>•</b> MERN <b>•</b> Vibe Coding</span></Reveal>
         <Reveal delay={0.08}><h1>I build websites & web apps that actually <em>ship.</em></h1></Reveal>
@@ -99,7 +97,7 @@ function Hero() {
           <a href={profile.cv} className="btn ghost"><Download size={15} />Download CV</a>
         </Reveal>
       </div>
-      <div className="heroR">
+      <div className="heroR" style={{ overflow: 'visible', position: 'relative' }}>
         {WEBGL ? <Suspense fallback={<div className="bhFallback" />}><BlackHole /></Suspense> : <div className="bhFallback" />}
         <p className="turn">Turning ideas<br />into real products<br />— {profile.name}.</p>
       </div>
@@ -111,15 +109,14 @@ function Hero() {
 function Laptop() {
   const ref = useRef(), [idx, setIdx] = useState(0), n = projects.length, mob = useMedia('(max-width: 860px)')
   const { scrollYProgress: sp } = useScroll({ target: ref, offset: ['start start', 'end end'] })
-  // GIF choreography: closed & diagonal (right) -> swings left & levels (title fades, slides right) -> lid opens -> projects flip -> scrolls on, never closes
-  const tilt = useTransform(sp, [0, 0.2, 0.365], [-52, -26, -9])      // negative = camera looks DOWN on the laptop
+  const tilt = useTransform(sp, [0, 0.2, 0.365], [-52, -26, -9])
   const yaw = useTransform(sp, [0, 0.2], [-30, 0])
   const lid = useTransform(sp, [0, 0.255, 0.383], [-90, -90, 6])
   const scale = useTransform(sp, [0, 0.22, 0.365], mob ? [0.86, 1, 1] : [1.15, 1, 1])
-  const x = useTransform(sp, [0, 0.22], mob ? ['0vw', '0vw'] : ['12vw', '-15vw'])             // right -> left
+  const x = useTransform(sp, [0, 0.22], mob ? ['0vw', '0vw'] : ['12vw', '-15vw'])
   const y = useTransform(sp, [0, 0.2, 0.365], mob ? ['16svh', '4svh', '-12svh'] : ['-2vh', '10vh', '0vh'])
   const capO = useTransform(sp, [0.347, 0.42], [0, 1])
-  const headO = useTransform(sp, [0, 0.037, 0.119], mob ? [1, 1, 0] : [0, 1, 0]), headX = useTransform(sp, [0, 0.119], mob ? ['0vw', '0vw'] : ['0vw', '9vw'])  // left -> right
+  const headO = useTransform(sp, [0, 0.037, 0.119], mob ? [1, 1, 0] : [0, 1, 0]), headX = useTransform(sp, [0, 0.119], mob ? ['0vw', '0vw'] : ['0vw', '9vw'])
   useMotionValueEvent(sp, 'change', (v) => setIdx(Math.min(n - 1, Math.max(0, Math.floor(((v - 0.42) / 0.58) * n)))))
   const p = projects[idx]
   return (
