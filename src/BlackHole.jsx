@@ -15,7 +15,6 @@ precision highp float;
 varying vec2 vUv;
 uniform float uTime;
 uniform float uIncl;
-uniform float uPull;
 uniform float uGamma;   // 0..1 gamma-burst progress, -1 = none
 uniform float uCharge;  // 0..1 build-up while holding
 
@@ -119,13 +118,13 @@ void main(){
 
 /* ---------- 3) glowing orbital trails / streaks ---------- */
 const lineVert = `
-uniform float uPhase; uniform float uScale;
+uniform float uPhase; uniform float uScale; uniform float uSpeed;
 attribute float aR; attribute float aTh; attribute float aY; attribute float aK; attribute float aRand;
 varying float vA; varying float vT;
 void main(){
   float r = aR * uScale;
   float om = 1.0 / (r * sqrt(r));
-  float ang = aTh + uPhase * om * 2.2 - aK * (1.5 / aR);   // tail trails behind the head
+  float ang = aTh + uPhase * om * 2.2 - aK * (1.5 / aR) * (1.0 + 0.3 * (uSpeed - 1.0));   // tail trails behind the head
   vec3 pos = vec3(r * cos(ang), aY, r * sin(ang));
   vA = pow(1.0 - aK, 1.6) * (0.35 + 0.65 * aRand);
   vT = clamp((aR - 1.7) / 3.7, 0.0, 1.0);
@@ -168,7 +167,7 @@ function Stars({ count }) {
 function Hole({ mobile, press }) {
   const roll = useRef(), yaw = useRef(), tilt = useRef(), hole = useRef()
   const { camera } = useThree()
-  const U = useMemo(() => ({ uTime: { value: 0 }, uIncl: { value: 0.33 }, uPhase: { value: 0 }, uGamma: { value: -1 }, uCharge: { value: 0 }, uPx: { value: 1 }, uScale: { value: 1 }, uOpacity: { value: 1 } }), [])
+  const U = useMemo(() => ({ uTime: { value: 0 }, uIncl: { value: 0.33 }, uPhase: { value: 0 }, uGamma: { value: -1 }, uSpeed: { value: 1 }, uCharge: { value: 0 }, uPx: { value: 1 }, uScale: { value: 1 }, uOpacity: { value: 1 } }), [])
 
   const pts = useMemo(() => {
     const n = mobile ? 7000 : 18000
@@ -196,15 +195,17 @@ function Hole({ mobile, press }) {
 
   useFrame((s, dt) => {
     const t = s.clock.elapsedTime, P = press.current
-    // long-press: charge-up, then a gamma-ray burst (the only press effect)
-    P.phase += dt * 0.9
+    // long-press: orbits spin up faster and faster (with a rising hum) -> gamma-ray burst at the end
+    const k = MathUtils.clamp(P.held / 2.8, 0, 1)          // ~3 s from press to gamma burst
+    P.speed = MathUtils.damp(P.speed, P.down && !P.fired ? 1 + 7 * (1 - (1 - k) * (1 - k)) : 1, 3, dt)   // ramps up fast, then keeps climbing
+    P.phase += dt * 0.9 * P.speed
     P.scale = MathUtils.damp(P.scale, 1, 4, dt)
     if (P.down) {
       P.held += dt
-      if (!P.whined && P.held > 1.56) { P.whined = true; sfx.gamma() }          // sound leads the flash by ~0.24s
-      if (!P.fired && P.held > 1.8) { P.fired = true; P.gamma = 0; P.shake = 1; P.scale = 1.5; navigator.vibrate?.([30, 40, 70]); P.onGamma?.() }
+      if (!P.whined && P.held > 2.56) { P.whined = true; sfx.gamma() }          // sound leads the flash by ~0.24s
+      if (!P.fired && P.held > 2.8) { P.fired = true; P.gamma = 0; P.shake = 1; P.scale = 1.5; navigator.vibrate?.([30, 40, 70]); sfx.holdStop(true); P.onGamma?.() }
     } else P.held = 0
-    P.charge = MathUtils.damp(P.charge, P.down && !P.fired ? MathUtils.clamp((P.held - 0.3) / 1.3, 0, 1) : 0, 6, dt)
+    P.charge = MathUtils.damp(P.charge, P.down && !P.fired ? MathUtils.clamp((P.held - 0.8) / 2.0, 0, 1) : 0, 6, dt)
     if (P.gamma >= 0) { P.gamma += dt / 1.6; if (P.gamma > 1) P.gamma = -1 }
     P.shake = Math.max(0, P.shake - dt * 1.4)
     // mouse parallax: camera drifts, disk swings and tilts
@@ -216,7 +217,7 @@ function Hole({ mobile, press }) {
     tilt.current.rotation.x = MathUtils.damp(tilt.current.rotation.x, 0.34 + mouse.y * 0.14, 2.5, dt)
     roll.current.rotation.z = MathUtils.damp(roll.current.rotation.z, 0.2 + mouse.x * -0.06, 2.5, dt)
     const j = P.shake * 0.1; roll.current.position.set((Math.random() - 0.5) * j, (Math.random() - 0.5) * j, 0)   // rumble
-    U.uTime.value = t; U.uPhase.value = P.phase; U.uScale.value = P.scale; U.uGamma.value = P.gamma; U.uCharge.value = P.charge
+    U.uTime.value = t; U.uPhase.value = P.phase; U.uScale.value = P.scale; U.uSpeed.value = P.speed; U.uGamma.value = P.gamma; U.uCharge.value = P.charge
     U.uIncl.value = Math.max(0.12, Math.sin(tilt.current.rotation.x))
     U.uOpacity.value = MathUtils.clamp(1 - (P.scale - 1) * 1.6, 0.25, 1)
     U.uPx.value = s.gl.getPixelRatio()
@@ -262,7 +263,7 @@ function Hole({ mobile, press }) {
 
 export default function BlackHole() {
   const wrap = useRef(), [vis, setVis] = useState(true), [used, setUsed] = useState(false), [gammaSeen, setGammaSeen] = useState(false)
-  const press = useRef({ down: false, phase: 0, scale: 1, held: 0, fired: false, whined: false, gamma: -1, charge: 0, shake: 0 })
+  const press = useRef({ down: false, phase: 0, speed: 1, scale: 1, held: 0, fired: false, whined: false, gamma: -1, charge: 0, shake: 0 })
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 860px)').matches)
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => setVis(e.isIntersecting), { threshold: 0 }); io.observe(wrap.current)
@@ -280,12 +281,12 @@ export default function BlackHole() {
       if (e.target.closest?.('a,button,input,textarea,select') || !inside(e)) return
       sfx.unlock()
       sx = e.clientX; sy = e.clientY; clearTimeout(timer)
-      timer = setTimeout(() => { const P = press.current; P.down = true; P.held = 0; P.fired = false; P.whined = false; P.onGamma = () => setGammaSeen(true); setUsed(true) }, 260)
+      timer = setTimeout(() => { const P = press.current; P.down = true; P.held = 0; P.fired = false; P.whined = false; P.onGamma = () => setGammaSeen(true); setUsed(true); sfx.holdStart() }, 260)
     }
-    const end = () => { clearTimeout(timer); const P = press.current; if (P.down) { P.down = false; if (P.whined && !P.fired) { P.fired = true; P.gamma = 0; P.shake = 1; P.scale = 1.5; P.onGamma?.() } } }   // sound already started -> show the flash too
+    const end = () => { clearTimeout(timer); const P = press.current; if (P.down) { P.down = false; if (P.whined && !P.fired) { P.fired = true; P.gamma = 0; P.shake = 1; P.scale = 1.5; sfx.holdStop(true); P.onGamma?.() } else sfx.holdStop() } }   // sound already started -> show the flash too
     const move = (e) => { if (!press.current.down && Math.hypot(e.clientX - sx, e.clientY - sy) > 14) clearTimeout(timer) }
     window.addEventListener('pointerdown', start); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end); window.addEventListener('pointermove', move, { passive: true })
-    return () => { clearTimeout(timer); window.removeEventListener('pointerdown', start); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); window.removeEventListener('pointermove', move) }
+    return () => { clearTimeout(timer); sfx.holdStop(true); window.removeEventListener('pointerdown', start); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); window.removeEventListener('pointermove', move) }
   }, [])
   const label = !used ? 'Press & hold' : !gammaSeen ? 'Hold longer for a gamma burst' : ''
   return (
