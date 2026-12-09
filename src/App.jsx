@@ -6,7 +6,7 @@ import Lenis from 'lenis'
 
 import { SiWordpress, SiWoocommerce, SiShopify, SiReact, SiNodedotjs, SiMongodb, SiExpress } from 'react-icons/si'
 
-import { ArrowUpRight, ArrowRight, Download, Mail, Phone, MapPin, Sun, Moon, Monitor, MessageCircle, Globe, ShoppingCart, ShoppingBag, Server, Palette, Gauge, CreditCard, Wrench, Send, Code2, Calendar, Menu, X, Volume2, VolumeX } from 'lucide-react'
+import { ArrowUpRight, ArrowRight, Download, Mail, Phone, MapPin, Sun, Moon, Monitor, ArrowUp, Globe, ShoppingCart, ShoppingBag, Server, Palette, Gauge, CreditCard, Wrench, Send, Code2, Calendar, Menu, X, Volume2, VolumeX } from 'lucide-react'
 
 import { isSoundOn, setSoundOn, unlock } from './sound'
 
@@ -692,6 +692,17 @@ return (
 
 
 
+let lenisRef = null
+function ScrollTop() {
+const [show, setShow] = useState(false)
+useEffect(() => {
+const on = () => setShow(window.scrollY > 600)
+on(); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on)
+}, [])
+const go = () => { if (lenisRef) lenisRef.scrollTo(0, { duration: 1.2 }); else window.scrollTo({ top: 0, behavior: 'smooth' }) }
+return <button type="button" className={`topFab${show ? ' show' : ''}`} onClick={go} aria-label="Scroll to top" tabIndex={show ? 0 : -1}><ArrowUp size={20} /></button>
+}
+
 export default function App() {
 
 const { scrollYProgress: pg } = useScroll()
@@ -748,11 +759,11 @@ return () => { window.removeEventListener('pointermove', move); document.removeE
 
 useEffect(() => {
 
-const lenis = new Lenis({ lerp: 0.09 }); let id
+const lenis = new Lenis({ lerp: 0.09 }); lenisRef = lenis; let id
 
 const raf = (t) => { lenis.raf(t); id = requestAnimationFrame(raf) }; id = requestAnimationFrame(raf)
 
-return () => { cancelAnimationFrame(id); lenis.destroy() }
+return () => { cancelAnimationFrame(id); lenis.destroy(); lenisRef = null }
 
 }, [])
 
@@ -774,7 +785,7 @@ return (<>
 
 </footer>
 
-<a className="chatFab" href="#contact" aria-label="Contact"><MessageCircle size={20} /></a>
+<ScrollTop />
 
 {!route && <div className="sdots">{IDS.map((id) => <a key={id} href={`#${id}`} className={active === id ? 'on' : ''} aria-label={id} />)}</div>}
 
