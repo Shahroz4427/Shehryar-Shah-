@@ -1,7 +1,7 @@
 // ✏️ Edit everything here.
 export const profile = {
   name: 'Shehryar', full: 'Shehryar Shah', initials: 'SS',
-  email: 'syedsheheryar90@gmail.com', phone: '', city: 'Karachi, Sindh',
+  email: 'syedsheheryar90@gmail.com', phone: '+92-3242563718', city: 'Karachi, Sindh',
   cv: '/shehryar.pdf', photo: '/photo.jpg',
   roles: ['WordPress Developer', 'MERN Stack Developer', 'Vibe Coder', 'Shopify & WooCommerce'],
   stats: [{ n: 2, s: '+', l: 'Years Experience' }, { n: 3, s: '', l: 'Companies' }, { n: 4, s: '+', l: 'Platforms Mastered' }],
