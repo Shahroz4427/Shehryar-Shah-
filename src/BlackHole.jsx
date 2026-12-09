@@ -4,7 +4,8 @@ import { AdditiveBlending, MathUtils } from 'three'
 import * as sfx from './sound'
 
 const TAU = Math.PI * 2
-const HOLD_DURATION = 5.2
+const HOLD_DURATION = 3.6
+const SUSTAIN_AFTER = 1.2 // seconds the jets stay lit after the burst peaks
 const WHINE_LEAD = 0.35
 const LENS_PLANE_SIZE = 18
 
@@ -99,6 +100,7 @@ void main(){
   float edgeFade = 1.0 - smoothstep(4.6, uPlane * 0.47, r);
   col *= edgeFade;
   col = 1.0 - exp(-col * 1.3);
+  col = vec3(dot(col, vec3(0.299, 0.587, 0.114)));
   float lum = max(col.r, max(col.g, col.b));
   float alpha = clamp(max(lum * edgeFade, (1.0 - outside) * edgeFade), 0.0, 1.0);
   gl_FragColor = vec4(col / max(alpha, 0.001), alpha);
@@ -133,6 +135,7 @@ void main(){
   vec3 col = mix(white, silver, smoothstep(0.0, 0.65, t));
   col = mix(col, cyan, step(0.74, vRand) * 0.85);
   float fade = 1.0 - smoothstep(0.60, 1.0, t);
+  col = vec3(dot(col, vec3(0.299, 0.587, 0.114)));
   gl_FragColor = vec4(col, a * fade * uOpacity * (0.40 + 0.60 * vRand));
 }`
 
@@ -156,6 +159,7 @@ varying float vA; varying float vT;
 uniform float uOpacity;
 void main(){
   vec3 col = mix(vec3(0.95, 0.98, 1.0), vec3(0.50, 0.85, 1.0), vT);
+  col = vec3(dot(col, vec3(0.299, 0.587, 0.114)));
   gl_FragColor = vec4(col, vA * 0.85 * (1.0 - smoothstep(0.65, 1.0, vT)) * uOpacity);
 }`
 
@@ -186,7 +190,7 @@ function Stars({ count }) {
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" array={pos} count={count} itemSize={3} />
       </bufferGeometry>
-      <pointsMaterial size={1.3} sizeAttenuation={false} color="#cfe0ff" transparent opacity={0.75} depthWrite={false} />
+      <pointsMaterial size={1.3} sizeAttenuation={false} color="#c8c8c8" transparent opacity={0.75} depthWrite={false} />
     </points>
   )
 }
@@ -265,6 +269,14 @@ function Hole({ mobile, press }) {
       if (P.fired && P.gamma >= 0) {
         P.gamma = Math.min(1.0, P.gamma + dt / 1.4)
         P.shake = Math.max(P.shake, 0.35)
+        if (P.auto && P.gamma >= 1.0) {
+          P.sustain += dt
+          if (P.sustain >= SUSTAIN_AFTER) { // single click: release automatically once the burst has played out
+            P.down = false
+            P.auto = false
+            sfx.gammaStop()
+          }
+        }
       }
     } else {
       P.held = 0
@@ -360,6 +372,8 @@ export default function BlackHole() {
     gamma: -1,
     charge: 0,
     shake: 0,
+    auto: false,
+    sustain: 0,
   })
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 860px)').matches)
 
@@ -378,67 +392,44 @@ export default function BlackHole() {
   }, [])
 
   useEffect(() => {
-    let timer, sx = 0, sy = 0
+    let sx = 0, sy = 0, moved = false, ok = false
     const inside = (e) => {
       const r = wrap.current?.getBoundingClientRect()
       return !!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom
     }
-    const start = (e) => {
-      if (e.target.closest?.('a,button,input,textarea,select') || !inside(e)) return
-      sfx.unlock()
-      sx = e.clientX; sy = e.clientY
-      clearTimeout(timer)
-      timer = setTimeout(() => {
-        const P = press.current
-        P.down = true
-        P.held = 0
-        P.fired = false
-        P.whined = false
-        P.onGamma = () => setGammaSeen(true)
-        setUsed(true)
-        sfx.holdStart()
-      }, 260)
+    const down = (e) => {
+      ok = !e.target.closest?.('a,button,input,textarea,select') && inside(e)
+      moved = false; sx = e.clientX; sy = e.clientY
+      if (ok) sfx.unlock()
     }
-    const end = () => {
-      clearTimeout(timer)
+    const move = (e) => { if (ok && Math.hypot(e.clientX - sx, e.clientY - sy) > 14) moved = true }
+    const up = (e) => { // a single click plays the whole animation
+      if (!ok || moved || !inside(e)) return
+      ok = false
       const P = press.current
-      if (P.down) {
-        P.down = false
-        sfx.gammaStop()
-        if (P.whined && !P.fired) {
-          P.fired = true
-          P.gamma = 0
-          P.shake = 1
-          sfx.holdStop(true)
-          sfx.gamma()
-          setTimeout(() => sfx.gammaStop(), 600)
-          P.onGamma?.()
-        } else {
-          sfx.holdStop()
-        }
-      } else {
-        sfx.gammaStop()
-      }
+      if (P.down || P.gamma >= 0) return // already playing
+      P.down = true; P.auto = true; P.sustain = 0
+      P.held = 0; P.fired = false; P.whined = false
+      P.onGamma = () => setGammaSeen(true)
+      setUsed(true)
+      sfx.holdStart()
     }
-    const move = (e) => {
-      if (!press.current.down && Math.hypot(e.clientX - sx, e.clientY - sy) > 14) clearTimeout(timer)
-    }
-    window.addEventListener('pointerdown', start)
-    window.addEventListener('pointerup', end)
-    window.addEventListener('pointercancel', end)
+    const cancel = () => { ok = false }
+    window.addEventListener('pointerdown', down)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', cancel)
     window.addEventListener('pointermove', move, { passive: true })
     return () => {
-    clearTimeout(timer)
       sfx.holdStop(true)
       sfx.gammaStop(true)
-      window.removeEventListener('pointerdown', start)
-      window.removeEventListener('pointerup', end)
-      window.removeEventListener('pointercancel', end)
+      window.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
       window.removeEventListener('pointermove', move)
     }
   }, [])
 
-  const label = !used ? 'Press & hold' : !gammaSeen ? 'Hold longer for a gamma burst' : ''
+  const label = !used ? 'Click the black hole' : ''
   return (
     <div
       ref={wrap}

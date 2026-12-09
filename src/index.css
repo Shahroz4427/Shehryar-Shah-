@@ -251,7 +251,7 @@ html,body{position:relative}
 
 /* ===== black hole hero ===== */
 .bhWrap{position:absolute;inset:0;animation:bhIn 1.6s ease both}@keyframes bhIn{from{opacity:0}to{opacity:1}}
-.bhFallback{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,#000 0 26%,#eef6ff 28%,rgba(120,200,255,.35) 40%,transparent 68%);animation:bhSpin 18s linear infinite}
+.bhFallback{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,#000 0 26%,#e6e6e6 28%,rgba(160,160,160,.35) 40%,transparent 68%);animation:bhSpin 18s linear infinite}
 @keyframes bhSpin{to{transform:rotate(360deg)}}
 .turn{z-index:2}
 @media(max-width:860px){
